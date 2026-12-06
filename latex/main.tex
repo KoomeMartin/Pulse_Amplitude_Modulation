@@ -1,0 +1,452 @@
+\documentclass[12pt, letterpaper]{article}
+% --- Packages ---
+\usepackage[utf8]{inputenc}
+\usepackage{geometry}
+\geometry{top=1in, bottom=1in, left=1in, right=1in}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{mathptmx}
+\usepackage{fancyhdr}
+\usepackage{anyfontsize}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{listings}
+\usepackage{titlesec}
+\usepackage{booktabs}
+\usepackage{needspace}
+\usepackage{array}
+\usepackage{hyperref}
+% --- Color Definitions ---
+\definecolor{cmured}{RGB}{196, 18, 48}
+\definecolor{cmugrey}{RGB}{110, 110, 110}
+\definecolor{codebg}{RGB}{245, 245, 245}
+\hypersetup{colorlinks=true, linkcolor=cmured, urlcolor=cmured, citecolor=cmured}
+% --- Header Settings ---
+\setlength{\headheight}{25pt}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small \scshape Lab 4}
+\rhead{\thepage}
+\renewcommand{\headrulewidth}{1pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{cmured}\leaders\hrule height \headrulewidth\hfill}}
+% --- Section Title Formatting ---
+\titleformat{\section}
+  {\large\bfseries\color{cmured}}
+  {\thesection.}{0.5em}{}[\color{cmured}\titlerule]
+\titleformat{\subsection}
+  {\normalsize\bfseries\color{cmugrey}}
+  {\thesubsection.}{0.5em}{}
+% --- Caption Formatting ---
+\captionsetup{font=small, labelfont={bf,color=cmured}, labelsep=colon,
+  justification=centering, singlelinecheck=false, skip=6pt}
+\captionsetup[sub]{font=small, labelfont={bf,color=cmugrey},
+  justification=centering, singlelinecheck=false, skip=4pt}
+% --- Images folder ---
+\graphicspath{{images/}}
+% --- Listings ---
+\lstdefinestyle{shell}{
+  backgroundcolor=\color{codebg}, basicstyle=\ttfamily\small, breaklines=true,
+  frame=single, rulecolor=\color{cmured}, framesep=5pt, xleftmargin=10pt,
+  xrightmargin=5pt, showstringspaces=false, columns=flexible}
+\lstset{style=shell}
+\usepackage{etoolbox}
+\BeforeBeginEnvironment{lstlisting}{\par\noindent\begin{minipage}{\linewidth}}
+\AfterEndEnvironment{lstlisting}{\end{minipage}\par\medskip}
+\pretocmd{\section}{\Needspace{10\baselineskip}}{}{}
+\pretocmd{\subsection}{\Needspace{6\baselineskip}}{}{}
+\newcommand{\Apk}{A_{\mathrm{pk}}}
+% ============================================================
+\begin{document}
+\emergencystretch=3em
+% -------------------------------------------------------
+% COVER PAGE
+% -------------------------------------------------------
+\begin{titlepage}
+  \thispagestyle{empty}
+  \noindent
+  {\small Course: Processing World Information} \hfill {\textbf{\today}}
+  \vspace{3cm}
+  \begin{flushleft}
+    {\fontsize{55}{50}\selectfont \textbf{\textcolor{cmured}{Carnegie}}}\\[4mm]
+    {\fontsize{55}{50}\selectfont \textbf{\textcolor{cmured}{Mellon}}}\\[4mm]
+    {\fontsize{55}{50}\selectfont \textbf{\textcolor{cmured}{University}}}\\[2mm]
+    {\fontsize{45}{50}\selectfont \textbf{\textcolor{cmugrey}{Africa}}}
+  \end{flushleft}
+  \vfill
+  \begin{flushleft}
+    \textbf{Name:} Martin Koome \\
+    \vspace{0.2cm}
+    \textbf{Course:} Processing World Information, Fall 2026
+  \end{flushleft}
+  \vspace{1.5cm}
+  \begin{center}
+    \large \textbf{Lab 4} \\[0.5cm]
+    \large \textbf{Pulse Amplitude Modulation and Frequency Shift Keying:\\ Pulse Shape, Rate and the 20\,dB Bandwidth}
+  \end{center}
+  \vspace{2cm}
+\end{titlepage}
+
+% -------------------------------------------------------
+% SUMMARY
+% -------------------------------------------------------
+\section{Summary of Findings}
+
+I built a program that generates PAM and FSK signals as 48\,kHz, 16-bit WAV files, shows them in the time domain, and measures their spectra with the spectrum analyzer from Lab 3. I used it to answer the lab's questions about the 20\,dB bandwidth. Short answers are given below, and the evidence follows in Sections~\ref{sec:pam} and~\ref{sec:fsk}.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{p{0.34\linewidth}p{0.58\linewidth}}
+\toprule
+\textbf{Question} & \textbf{Answer (details in the sections)} \\
+\midrule
+PAM (a): does pulse shape matter? & \textbf{Yes, strongly.} At 1000 baud the outer bandwidth is 5320\,Hz for a 50\,\% rectangular pulse, 1460\,Hz for a triangular pulse and 1275\,Hz for a half-sine pulse. Smooth pulses have much smaller sidelobes. \\
+PAM (b): does pulse rate matter? & \textbf{Yes, in direct proportion.} Doubling the pulse rate doubles the bandwidth (triangular: 710, 1460, 2950, 5888\,Hz for 500, 1000, 2000, 4000 baud). \\
+PAM (c): 2 versus 4 levels at a constant data rate? & \textbf{Yes: 4-level needs about half the bandwidth.} 4-level sends two bits per pulse, so it needs half as many pulses. At a constant \emph{pulse} rate the level count makes no difference. The price is lower noise margin. \\
+FSK (5): gentle versus instantaneous transitions? & \textbf{It depends on how deep you look.} At the 20\,dB level the difference is small and not consistent (within 2\,\% at 450 baud; gentle 5--9\,\% wider at 700 baud). At 40\,dB and 60\,dB gentle transitions are far narrower (for example 6.8\,kHz against 24\,kHz at 60\,dB, 450 baud). \\
+FSK (6): does symbol rate matter? & \textbf{Yes.} The 20\,dB bandwidth grows with the rate, from about 4.2\,kHz at 150 baud to 5.0--5.6\,kHz at 1200 baud. It follows roughly $4\,\mathrm{kHz} + R$. The growth is much larger at deeper thresholds. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% -------------------------------------------------------
+% SETUP
+% -------------------------------------------------------
+\section{Setup}
+
+\subsection{The program}
+
+The program is a Tkinter application with three tabs. The \emph{PAM} tab and the \emph{FSK} tab generate signals and show them in the time domain. The \emph{Power Spectrum} tab is the Lab 3 analyzer. A button on the PAM and FSK tabs (\textit{Analyze spectrum}) writes the signal to a WAV file and loads it into the analyzer, so a generated file fills in the analyzer's file field automatically. The analyzer reads the 48\,kHz sampling rate from the file header.
+
+All signals follow the lab's format rules: 48\,kHz sampling, 16-bit signed integers, and a peak sample of $\Apk = \mathrm{round}(\tfrac23\cdot 32767) = 21845$, which is two thirds of full scale. Random data uses a seed, so the same settings always produce the same file. The code has 50 automated tests (10 for the spectrum analyzer and 40 for the signal generators, the bandwidth measurement and the app) and they all pass.
+
+\subsection{PAM signals}
+
+A PAM signal is a train of pulses, $s(t) = \sum_k a_k\, p(t - kT)$, where $p(t)$ is the pulse shape, $a_k$ is the amplitude of symbol $k$ and $T$ is the time between pulses. The pulse rate is $1/T$ in baud.
+
+\begin{itemize}
+  \item \textbf{Levels.} 2-level uses amplitudes $\{-1, +1\}$. 4-level uses $\{-1, -\tfrac13, +\tfrac13, +1\}$ with a Gray code ($00\to-1$, $01\to-\tfrac13$, $11\to+\tfrac13$, $10\to+1$). Each symbol is multiplied by $\Apk$. 4-level therefore has sample values $\pm21845$ and $\pm7282$.
+  \item \textbf{Pulse shapes.} Each pulse is zero before and after it. Rectangular: constant over the pulse. Triangular: $1-|2n/W-1|$. Half-wave sinusoid: $\sin(\pi n/W)$. Here $n$ is the sample index and $W$ the pulse width in samples.
+  \item \textbf{Return to zero.} Triangular and half-sine pulses start and end at zero, so they can use the whole symbol period. A rectangle does not, so it is made narrower than the period (50\,\% in this report, and 90\,\% as a second case). The rest of the period is exactly zero.
+  \item \textbf{Constant data rate.} The program can fix either the symbol rate or the bit rate. With a fixed bit rate $R_b$, 2-level uses $R_b$ baud and 4-level uses $R_b/2$ baud.
+\end{itemize}
+
+Figure~\ref{fig:wavepam} shows ten symbols of the same data with each pulse shape.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\linewidth]{wave_pam.png}
+  \caption{PAM time-domain waveforms at 1000 baud (10 symbols). Dotted lines mark symbol boundaries and dashed lines the nominal levels. Each pulse returns to zero before the next one starts.}
+  \label{fig:wavepam}
+\end{figure}
+
+\subsection{FSK signals}
+
+FSK sends bit 0 as a 4\,kHz tone and bit 1 as an 8\,kHz tone, with a peak of $\Apk$. There are two transition types.
+
+\begin{itemize}
+  \item \textbf{Instantaneous.} The program switches between two free-running oscillators at each symbol boundary. The frequency steps at once, and the waveform can jump.
+  \item \textbf{Gentle.} The frequency moves smoothly from one tone to the other over a chosen fraction of the symbol (a raised-cosine ramp). The phase is the running sum of the frequency, so the waveform is continuous. The transition fraction can be set from 10\,\% to 100\,\% of the symbol.
+\end{itemize}
+
+For FSK the symbol rate equals the bit rate, because there are only two frequencies and each symbol carries one bit. Figure~\ref{fig:wavefsk} compares the two types.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\linewidth]{wave_fsk.png}
+  \caption{FSK at 700 baud (8 symbols): waveform and instantaneous frequency. Top: instantaneous transitions. Bottom: gentle transitions with a 100\,\% transition.}
+  \label{fig:wavefsk}
+\end{figure}
+
+\subsection{How the 20\,dB bandwidth is measured}
+
+The 20\,dB bandwidth is the range of frequencies over which the power spectrum is within 20\,dB of its peak. I measure it from the \emph{average} power spectrum of the whole file. For each file I use 4 seconds of random data, blocks of $N = 4096$ samples (bin width $48000/4096 = 11.7$\,Hz), a Hanning window, and the linear power averaged over about 47 blocks before converting to dB. The measurement is the same one the analyzer shows in its \emph{20 dB bandwidth} panel.
+
+Two readings of ``20\,dB bandwidth'' are possible, and I report them separately.
+\begin{itemize}
+  \item \textbf{Outer bandwidth}: from the lowest to the highest frequency that is still within 20\,dB of the peak. This includes sidelobes that rise above $-20$\,dB. For PAM the lowest frequency is 0\,Hz, so this is the highest frequency within 20\,dB.
+  \item \textbf{Main-lobe bandwidth}: the width of the single region around the peak, stopping at the first drop below $-20$\,dB.
+\end{itemize}
+Edge frequencies are interpolated between bins. Unless stated otherwise, ``bandwidth'' below means the outer bandwidth.
+
+% -------------------------------------------------------
+% PAM
+% -------------------------------------------------------
+\section{Part I: PAM}
+\label{sec:pam}
+
+\subsection{Theory used to check the results}
+
+For random, equally likely, zero-mean symbols that are independent of each other, the power spectrum of PAM is
+\[
+  S(f) \;=\; \frac{\sigma_a^2}{T}\,|P(f)|^2 ,
+\]
+where $P(f)$ is the Fourier transform of one pulse and $\sigma_a^2$ is the average symbol power. Two things follow. The shape of the spectrum comes only from the pulse and from $T$. The data and the number of levels only change the overall height. Since the 20\,dB bandwidth is measured relative to the peak, the number of levels cannot change it unless $T$ changes.
+
+For a pulse of duration $\tau$ the spectra are:
+\begin{itemize}
+  \item \textbf{Rectangular:} $|P|^2 \propto \mathrm{sinc}^2(f\tau)$. First null at $1/\tau$. Sidelobes fall like $1/f^2$ (slowly). The first sidelobe is only $13$\,dB below the main lobe.
+  \item \textbf{Triangular} (base $\tau = T$): $|P|^2 \propto \mathrm{sinc}^4(f\tau/2)$. First null at $2/\tau$. Sidelobes fall like $1/f^4$.
+  \item \textbf{Half-sine} ($\tau = T$): $|P| \propto \cos(\pi f\tau)/(1-4f^2\tau^2)$. First null at $1.5/\tau$. Sidelobes fall like $1/f^4$.
+\end{itemize}
+
+\subsection{Question (a): does pulse shape affect the 20\,dB bandwidth?}
+
+\textbf{Experiment.} 2-level PAM at 1000 baud with each of four pulses (Table~\ref{tab:shape}, Figure~\ref{fig:shape}). Only the pulse changes.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lrrr}
+\toprule
+\textbf{Pulse} & \textbf{First null (theory)} & \textbf{Main-lobe BW} & \textbf{Outer BW} \\
+\midrule
+Rectangular, 50\,\% wide & 2000\,Hz & 1804\,Hz & 5320\,Hz \\
+Rectangular, 90\,\% wide & 1111\,Hz & 992\,Hz & 2976\,Hz \\
+Triangular, 100\,\% & 2000\,Hz & 1439\,Hz & 1460\,Hz \\
+Half-wave sinusoid, 100\,\% & 1500\,Hz & 1275\,Hz & 1275\,Hz \\
+\bottomrule
+\end{tabular}
+\caption{20\,dB bandwidth of 2-level PAM at 1000 baud for different pulse shapes.}
+\label{tab:shape}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\linewidth]{q1a_shapes.png}
+  \caption{Average power spectra of 2-level PAM at 1000 baud for four pulses. The dashed line is $-20$\,dB. The rectangular spectra have sidelobes above that line; the triangular and half-sine sidelobes stay below it.}
+  \label{fig:shape}
+\end{figure}
+
+\textbf{Answer: yes, pulse shape has a strong effect.}
+\begin{itemize}
+  \item The \emph{outer} bandwidth differs by a factor of about four: 5320\,Hz for the 50\,\% rectangle against 1460\,Hz for the triangle and 1275\,Hz for the half-sine.
+  \item The reason is in Figure~\ref{fig:shape}. The rectangular pulse has sharp edges, which produce large sidelobes: its first sidelobe is about $-13$\,dB for the 50\,\% rectangle and $-14$\,dB for the 90\,\% one, and the sidelobes stay near $-20$\,dB for a long way. Every sidelobe that is above $-20$\,dB counts towards the outer bandwidth. The triangular and half-sine pulses have no sharp edges, so their sidelobes are far lower (about $-23$\,dB or less) and the main lobe and outer bandwidth are almost the same.
+  \item The \emph{width} of a rectangular pulse also matters. The 50\,\% pulse is shorter than the 90\,\% pulse, and a shorter pulse has a wider spectrum (main lobe 1804\,Hz against 992\,Hz). This agrees with the first-null formula $1/\tau$.
+  \item The theory predicts the main lobe well. For the rectangle, $\mathrm{sinc}^2(f\tau) = 0.01$ at $f\tau \approx 0.905$, which gives 1810\,Hz for the 50\,\% pulse and 1005\,Hz for the 90\,\% pulse. I measured 1804\,Hz and 992\,Hz. For the triangle, $\mathrm{sinc}^4(f\tau/2) = 0.01$ gives about 1460\,Hz, and I measured 1460\,Hz.
+\end{itemize}
+
+\subsection{Question (b): does pulse rate affect the 20\,dB bandwidth?}
+
+\textbf{Experiment.} Each pulse shape at 500, 1000, 2000 and 4000 baud (2-level, Table~\ref{tab:rate}, Figure~\ref{fig:rate}).
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{Pulse} & \textbf{500 baud} & \textbf{1000 baud} & \textbf{2000 baud} & \textbf{4000 baud} \\
+\midrule
+\multicolumn{5}{l}{\emph{Outer bandwidth (Hz)}} \\
+Rectangular, 50\,\% & 2628 & 5320 & 14368 & 22207$^{*}$ \\
+Rectangular, 90\,\% & 1484 & 2976 & 5770 & 15261 \\
+Triangular & 710 & 1460 & 2950 & 5888 \\
+Half-wave sinusoid & 640 & 1275 & 2573 & 5184 \\
+\midrule
+\multicolumn{5}{l}{\emph{Main-lobe bandwidth (Hz)}} \\
+Rectangular, 50\,\% & 896 & 1804 & 3561 & 7167 \\
+Rectangular, 90\,\% & 504 & 992 & 1967 & 3930 \\
+Triangular & 710 & 1439 & 2950 & 5696 \\
+Half-wave sinusoid & 640 & 1275 & 2535 & 5062 \\
+\bottomrule
+\end{tabular}
+\caption{20\,dB bandwidth against pulse rate (2-level). $^{*}$Near the 24\,kHz Nyquist limit of the 48\,kHz sampling, so this value is not reliable.}
+\label{tab:rate}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.75\linewidth]{q1b_rate.png}
+  \caption{Outer 20\,dB bandwidth against pulse rate (log--log axes). The lines for the triangular and half-sine pulses are straight with slope 1, which means the bandwidth is proportional to the rate.}
+  \label{fig:rate}
+\end{figure}
+
+\textbf{Answer: yes, and in direct proportion.} Doubling the pulse rate doubles the bandwidth for the smooth pulses (triangular 710, 1460, 2950, 5888\,Hz). The main-lobe bandwidth of every pulse scales the same way, including the rectangles (896, 1804, 3561, 7167\,Hz). The reason is that changing $T$ only stretches the spectrum $|P(f)|^2$ along the frequency axis. Shorter pulses mean wider spectra.
+
+The \emph{outer} bandwidth of the rectangular pulse is irregular (2628, 5320, 14368\,Hz). This is not a different law. Its sidelobes hover very close to $-20$\,dB, so a small change moves the last crossing from one sidelobe to the next. The main-lobe numbers are the dependable ones for the rectangle.
+
+\subsection{Question (c): 2-level against 4-level at a constant data rate}
+
+This question has a trap, and the way to see it is to separate two cases.
+
+\textbf{Case 1: same pulse rate.} By the theory above the spectrum shape depends on the pulse and on $T$ only, so 2-level and 4-level should have the same bandwidth. \textbf{Case 2: same data rate.} 4-level carries two bits per pulse, so for the same bits per second it needs only half as many pulses. Half the pulse rate gives, by part (b), half the bandwidth.
+
+\textbf{Experiment.} For each shape and for data rates of 2000 and 4000\,bit/s, I compared 2-level and 4-level with a fixed bit rate (Case 2) and with a fixed pulse rate (Case 1). Table~\ref{tab:levels} shows the outer bandwidth for triangular and half-sine pulses, and the main-lobe bandwidth for the 50\,\% rectangle (whose outer value is not stable, as explained above).
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{llrrrr}
+\toprule
+ & & \multicolumn{2}{c}{\textbf{Constant bit rate}} & \multicolumn{2}{c}{\textbf{Constant pulse rate}} \\
+\textbf{Pulse (measure)} & \textbf{Rate} & \textbf{2-level} & \textbf{4-level} & \textbf{2-level} & \textbf{4-level} \\
+\midrule
+Triangular (outer) & 2000 & 2950 & 1436 & 2950 & 2923 \\
+Triangular (outer) & 4000 & 5888 & 2923 & 5888 & 5862 \\
+Half-sine (outer) & 2000 & 2573 & 1291 & 2573 & 2549 \\
+Half-sine (outer) & 4000 & 5184 & 2549 & 5184 & 5222 \\
+Rect.\ 50\,\% (main lobe) & 2000 & 3561 & 1780 & 3561 & 3578 \\
+Rect.\ 50\,\% (main lobe) & 4000 & 7167 & 3578 & 7167 & 7163 \\
+\bottomrule
+\end{tabular}
+\caption{20\,dB bandwidth (Hz) of 2-level and 4-level PAM. In the first pair of columns the \emph{bit} rate is the value in the Rate column; in the second pair the \emph{pulse} rate is that value (so the 4-level bit rate is twice as high).}
+\label{tab:levels}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\linewidth]{q1c_levels.png}
+  \caption{Triangular pulses at a constant 4000\,bit/s. 4-level (2000 baud) has half the bandwidth of 2-level (4000 baud). The first null moves from 8000\,Hz to 4000\,Hz.}
+  \label{fig:levels}
+\end{figure}
+
+\textbf{Answer: yes, when the data rate is constant, 4-level signalling needs about half the bandwidth of 2-level.} The ratio is close to 2 in every row of the constant-bit-rate columns (for example $5888/2923 = 2.0$ and $7167/3578 = 2.0$). When the \emph{pulse} rate is held constant instead, the two are the same to within about 1\,\%, which confirms that the levels themselves do not set the bandwidth. The gain comes entirely from sending fewer pulses per second.
+
+This saving is not free. With the same peak amplitude the 4-level levels are one third as far apart as the 2-level ones (spacing $2/3$ against $2$), so a given amount of noise is more likely to cause a wrong decision. The average power is also lower, $5/9$ of the 2-level value, which is about $2.6$\,dB less. 4-level PAM trades noise immunity for bandwidth.
+
+% -------------------------------------------------------
+% FSK
+% -------------------------------------------------------
+\section{Part II: FSK}
+\label{sec:fsk}
+
+\subsection{What an FSK spectrum looks like}
+
+The FSK spectrum has two large peaks near 4\,kHz and 8\,kHz, with energy between and around them (Figure~\ref{fig:fsk700}). The two tones are 4\,kHz apart, so the 20\,dB bandwidth cannot be much smaller than 4\,kHz whatever the settings. What the transition type and the rate change is how far the energy spreads beyond the tones and into the space between them.
+
+Two points about the measurement. First, because there are two peaks, the \emph{main-lobe} bandwidth is not a useful measure for FSK. Depending on the settings it can describe one peak, or both, so I use the outer bandwidth. Second, the 20\,dB level sits fairly close to the peaks, where the tones dominate. To see the effect of the settings in the skirts of the spectrum I also report the outer bandwidth at 30, 40 and 60\,dB below the peak. A value of 24000\,Hz means the spectrum never fell below that threshold before the Nyquist frequency.
+
+\subsection{Question 5: do gentle and instantaneous transitions affect the 20\,dB bandwidth?}
+
+\textbf{Experiment.} Same data (seed 1) and same rate, with instantaneous transitions and with gentle transitions of 25\,\%, 50\,\% and 100\,\% of the symbol. I used 450 and 700 baud. At these rates a symbol does not contain a whole number of cycles of the 4 and 8\,kHz tones, so an instantaneous switch is a real jump in the waveform. (At rates such as 500 or 1000 baud a symbol holds a whole number of cycles and the instantaneous switch happens at zero crossings, so the two types look almost the same. I avoided those rates for this comparison.)
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{llrrrr}
+\toprule
+\textbf{Rate} & \textbf{Transition} & \textbf{20\,dB} & \textbf{30\,dB} & \textbf{40\,dB} & \textbf{60\,dB} \\
+\midrule
+450 baud & Instantaneous & 4533 & 5517 & 10830 & 24000 \\
+ & Gentle 25\,\% & 4589 & 5422 & 6469 & 10381 \\
+ & Gentle 50\,\% & 4539 & 4880 & 6754 & 8211 \\
+ & Gentle 100\,\% & 4496 & 4994 & 5520 & 6793 \\
+\midrule
+700 baud & Instantaneous & 4675 & 6193 & 11984 & 24000 \\
+ & Gentle 25\,\% & 5076 & 6460 & 8053 & 13026 \\
+ & Gentle 50\,\% & 5030 & 5697 & 7115 & 10570 \\
+ & Gentle 100\,\% & 4931 & 5722 & 6412 & 8484 \\
+\bottomrule
+\end{tabular}
+\caption{Outer bandwidth (Hz) of FSK for different transition types, measured at four depths below the spectrum peak.}
+\label{tab:fsk5}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\linewidth]{q5_fsk_transitions_700.png}
+  \caption{Average spectra of FSK at 700 baud. Gentle transitions put more energy between the two tones, but much less far outside them.}
+  \label{fig:fsk700}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}{0.49\linewidth}
+    \includegraphics[width=\linewidth]{q5_fsk_transitions_450.png}
+    \caption{Spectra at 450 baud}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}{0.49\linewidth}
+    \includegraphics[width=\linewidth]{q5_threshold_depth.png}
+    \caption{Bandwidth against threshold depth, 700 baud}
+  \end{subfigure}
+  \caption{Left: FSK spectra at 450 baud. Right: the outer bandwidth grows quickly for instantaneous transitions as the threshold is lowered, and slowly for gentle transitions.}
+  \label{fig:fsk5b}
+\end{figure}
+
+\textbf{Answer: yes, but the size and even the direction of the effect depend on the threshold.}
+\begin{itemize}
+  \item \textbf{At 20\,dB the effect is small and not consistent.} At 450 baud all four results lie within 2\,\% (4496 to 4589\,Hz). At 700 baud the gentle transitions are 5--9\,\% \emph{wider} (4931 to 5076\,Hz against 4675\,Hz).
+  \item The reason for the wider gentle result is visible in Figure~\ref{fig:fsk700}. A gentle transition sweeps through the frequencies between 4 and 8\,kHz instead of jumping over them, so energy appears in the space between the tones, at about $-15$\,dB. That keeps part of the middle of the spectrum above the $-20$\,dB line.
+  \item \textbf{Further down the spectrum gentle transitions are far narrower.} At 40\,dB the instantaneous bandwidth is 10.8 and 12.0\,kHz (450 and 700 baud), against 5.5 and 6.4\,kHz for the 100\,\% gentle transition. At 60\,dB the instantaneous spectrum never falls below the threshold before the Nyquist frequency, while the 100\,\% gentle transition stays within 6.8\,kHz (450 baud) and 8.5\,kHz (700 baud).
+  \item Longer transitions are better. Going from 25\,\% to 100\,\% reduces the 60\,dB bandwidth from 10.4 to 6.8\,kHz at 450 baud.
+\end{itemize}
+
+The reason is that a jump in the waveform is a sharp corner in time, and a sharp corner needs a wide spread of high-frequency content, just as the rectangular pulse did in Part I. A smooth transition removes that content. The cost is the extra energy between the tones. So for a system that must keep its out-of-band power very low (a 40\,dB or 60\,dB spectral mask), gentle transitions clearly help. If the requirement is only the 20\,dB bandwidth, the choice makes little difference.
+
+\subsection{Question 6: does the symbol (bit) rate affect the 20\,dB bandwidth?}
+
+\textbf{Experiment.} Instantaneous and gentle (50\,\%) transitions at 150, 300, 600, 1200 and 2400 baud (Table~\ref{tab:fsk6}, Figure~\ref{fig:fsk6}). These rates were chosen so that the instantaneous switch is a true jump, as above.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{llrrrrr}
+\toprule
+\textbf{Transition} & \textbf{Threshold} & \textbf{150} & \textbf{300} & \textbf{600} & \textbf{1200} & \textbf{2400 baud} \\
+\midrule
+Instantaneous & 20\,dB & 4232 & 4419 & 4660 & 4992 & 4472$^{\dagger}$ \\
+ & 40\,dB & 6874 & 8805 & 11335 & 17055 & 23990 \\
+\midrule
+Gentle 50\,\% & 20\,dB & 4264 & 4548 & 4983 & 5590 & 7522 \\
+ & 40\,dB & 4976 & 5581 & 6910 & 8700 & 12499 \\
+\bottomrule
+\end{tabular}
+\caption{Outer bandwidth (Hz) of FSK against symbol rate. $^{\dagger}$Not reliable, see the text.}
+\label{tab:fsk6}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\linewidth]{q6_fsk_rate.png}
+  \caption{FSK bandwidth against symbol rate. Left: outer 20\,dB bandwidth. Right: main-lobe 20\,dB bandwidth, which in FSK describes the width around a single peak.}
+  \label{fig:fsk6}
+\end{figure}
+
+\textbf{Answer: yes, a higher symbol rate gives a wider bandwidth.}
+\begin{itemize}
+  \item \textbf{The growth at 20\,dB is steady but looks modest.} The instantaneous bandwidth grows from 4232 to 4992\,Hz when the rate is multiplied by eight (150 to 1200 baud). The gentle bandwidth grows from 4264 to 5590\,Hz and reaches 7522\,Hz at 2400 baud. It looks small in percentage terms because the 4\,kHz spacing of the tones is a fixed part of the total.
+  \item \textbf{It follows a simple rule.} The results are close to $\mathrm{BW} \approx 4\,\mathrm{kHz} + R$, where $R$ is the bit rate: 4150, 4300, 4600 and 5200\,Hz for the four rates, against measured 4232 to 4264, 4419 to 4548, 4660 to 4983 and 4992 to 5590\,Hz. This is only a rough rule of thumb (it comes from Carson's rule, which is defined for a different power threshold), but it explains the trend: a faster stream of symbols spreads the energy of each tone over a wider range.
+  \item \textbf{At deeper thresholds the effect of rate is much larger.} At 40\,dB the instantaneous bandwidth grows from 6.9\,kHz at 150 baud to 17.1\,kHz at 1200 baud, because the spreading from the jumps scales with how often they happen. For gentle transitions it grows from 5.0 to 8.7\,kHz over the same range.
+  \item \textbf{Gentle transitions grow faster at 20\,dB.} At high rates the 50\,\% ramp occupies a large share of each short symbol, so the signal spends less time at the tones and more time sweeping between them. This probably explains the large value at 2400 baud (7522\,Hz).
+\end{itemize}
+
+\textbf{The instantaneous result at 2400 baud should be disregarded.} It does not follow the trend (4472\,Hz, with a main-lobe width of only 54\,Hz). At this rate the peak of the spectrum is a single very narrow line. The reference level for ``20\,dB below the peak'' is then set by that one line, and the value is not comparable with the other rates. The 40\,dB values at the same rate (23990\,Hz) do show the expected growth.
+
+% -------------------------------------------------------
+% LIMITS
+% -------------------------------------------------------
+\section{Limits of These Measurements}
+
+\begin{itemize}
+  \item The results come from random data of 4 seconds (about 47 blocks of 4096 samples). The averaged spectrum is smooth, but values near sidelobes that sit at $-20$\,dB (the rectangular pulses) change a little with the data and the seed. I therefore rely on the main-lobe values and on the trends, and I describe the rectangular outer bandwidth as irregular.
+  \item The frequency resolution is 11.7\,Hz, so no value is better than about $\pm12$\,Hz.
+  \item The sampling rate is 48\,kHz, so no frequency above 24\,kHz can be measured. Values near 24000\,Hz are marked where they occur.
+  \item For FSK the measurement depends on how the 20\,dB reference is chosen (here, the highest point of the average spectrum). For rates where the tones become very narrow lines (2400 baud, instantaneous) this gives a result that does not follow the trend, and I have said so.
+  \item The ``gentle'' transition is a raised-cosine frequency ramp. Other smoothing methods (for example a Gaussian filter, as in GMSK) would give different numbers, though I expect the same trend.
+\end{itemize}
+
+% -------------------------------------------------------
+% FILES
+% -------------------------------------------------------
+\section{Files and How to Reproduce}
+
+\begin{itemize}
+  \item \texttt{lab4\_app.py}: starts the program. \texttt{pam\_tab.py}, \texttt{fsk\_tab.py}, \texttt{powerspec\_tab.py}: the three tabs.
+  \item \texttt{pam\_dsp.py}, \texttt{fsk\_dsp.py}, \texttt{bandwidth.py}, \texttt{powerspec\_dsp.py}, \texttt{audio\_io.py}: the signal processing, with no user interface.
+  \item \texttt{run\_experiments.py}: runs every sweep in this report and writes \texttt{results/results.csv} and the spectrum figures. \texttt{make\_waveform\_figs.py}: the time-domain figures.
+  \item \texttt{test\_modem.py}, \texttt{test\_powerspec.py}, \texttt{test\_integration.py}: the 50 tests.
+\end{itemize}
+
+From the Lab 4 folder:
+\begin{lstlisting}
+python run_experiments.py      # sweeps, results/results.csv and figures
+python make_waveform_figs.py   # time-domain figures
+python -m pytest               # 50 tests
+python lab4_app.py             # the application
+\end{lstlisting}
+
+To check any single result in the application: generate the signal on the PAM or FSK tab, press \textit{Analyze spectrum}, choose \emph{Average of all blocks}, set $N = 4096$ and the Hanning window, and read the \emph{20 dB bandwidth} panel.
+
+\end{document}
